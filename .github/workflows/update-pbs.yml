@@ -75,21 +75,23 @@ jobs:
                   updated = replace_field(r'^(  version\s+)"[^"]+"', new_ver, updated)
                   updated = replace_field(r'^(  sha256\s+)"[^"]+"', new_sha, updated)
 
-                  # The old bottle was built for the old version, so a stale block would
-                  # make brew try to pour a bottle that does not exist. Drop it; the
-                  # "Build bottle" step adds a fresh block for the new version.
-                  updated = re.sub(r'\n  bottle do\n.*?\n  end\n', '', updated, flags=re.S)
+                  # A bottle is only reusable when it was built for the version we
+                  # just resolved. Anything else (old version, or no block at all)
+                  # must be dropped and rebuilt by the "Build bottle" step.
+                  bottle = re.search(r'^  bottle do\n(.*?)^  end\n', content, flags=re.M | re.S)
+                  bottle_is_current = (
+                      bottle is not None
+                      and f"proxmox-backup-client-static-{new_ver}" in bottle.group(1)
+                  )
 
-                  # Build a bottle when the formula has none yet (e.g. the very first
-                  # run), so users without a compiler can install it.
-                  needs_bottle = re.search(r'^  bottle do$', content, flags=re.M) is None
-
-                  changed = (updated != content) or needs_bottle
-                  if updated != content:
+                  changed = (updated != content) or not bottle_is_current
+                  if changed:
+                      updated = re.sub(r'\n  bottle do\n.*?\n  end\n', '', updated, flags=re.S)
                       FORMULA_PATH.write_text(updated)
-                      print(f"Updated formula to {new_ver}")
-                  elif needs_bottle:
-                      print(f"Formula is already at {new_ver}, but has no bottle yet")
+                      if updated != content:
+                          print(f"Updated formula to {new_ver}")
+                      else:
+                          print(f"Formula is already at {new_ver}, but its bottle is missing or stale")
                   else:
                       print(f"Already up to date ({new_ver})")
 

@@ -12,6 +12,11 @@ class ProxmoxBackupClientStatic < Formula
     regex(/^Filename: .*?proxmox-backup-client-static_([^_]+)_amd64\.deb$/i)
   end
 
+  bottle do
+    root_url "https://github.com/bernikr/homebrew-tap/releases/download/proxmox-backup-client-static-4.2.8-1"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "bafc0cd6d0ad182a15c4741d26f78fb7da51fba6ef37aa532e7b136fb8d6be1c"
+  end
+
   depends_on :linux
   depends_on arch: :x86_64
 
